@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>پژوهش توجه دیداری</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/Vazirmatn-font-face.css">
+<style>
+:root{color-scheme:light dark;--bg:#edf5f4;--panel:#fff;--ink:#123032;--muted:#4a6164;--accent:#09685c;--edge:#b7cecb}
+@media(prefers-color-scheme:dark){:root{--bg:#102525;--panel:#193434;--ink:#edf9f7;--muted:#bbd5d1;--accent:#09685c;--edge:#55716e}}
+*{box-sizing:border-box} [hidden]{display:none!important} body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 Vazirmatn,Tahoma,sans-serif} main{max-width:680px;margin:clamp(16px,7vh,84px) auto;padding:16px} .card{background:var(--panel);border:1px solid var(--edge);border-radius:20px;padding:clamp(16px,4vw,34px)} h1,h2{line-height:1.4;margin:.35em 0} .eyebrow{color:var(--muted);font-weight:700} input,textarea,button{font:inherit} input:not([type=checkbox]),textarea{display:block;width:100%;max-width:100%;padding:10px;border-radius:9px;border:1px solid var(--edge);background:var(--panel);color:var(--ink)} label{display:block;margin:12px 0} button{border:0;border-radius:10px;background:var(--accent);color:white;padding:8px 18px;min-height:44px;cursor:pointer} button:disabled{opacity:.55;cursor:default} #note{color:var(--muted)} #layout{position:fixed;inset:0;background:var(--bg)} #calNote{position:absolute;inset:12px 12px auto 132px;margin:0;line-height:1.4} #grid{position:absolute;inset:110px 18px 18px;display:grid;grid-template: auto 1fr auto / auto 1fr auto;place-items:center;direction:ltr} .dot{height:44px;width:44px;border-radius:50%;border:2px solid white;padding:0;background:#fca5a5;color:#410606;font-weight:700;box-shadow:0 0 0 1px #596666}.dot[data-n="1"]{background:#ef4444}.dot[data-n="2"]{background:#b91c1c;color:white}.dot:disabled{opacity:1;background:#facc15;color:#292400} #center{position:fixed;top:50%;left:50%;width:32px;height:32px;transform:translate(-50%,-50%);border-radius:50%;background:#2666df;border:2px solid white} #imageStage{position:fixed;inset:0;background:#191919;display:grid;place-items:center} #photo{display:block;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain} #webgazerVideoContainer{z-index:5;pointer-events:none}
+</style>
+ <style>
+ #layout .dot{width:clamp(96px,19vmin,176px);height:clamp(96px,19vmin,176px);min-height:0;--target-fill:#ffc83d}
+ #layout .dot[style*="grid-row: 1"][style*="grid-column: 2"]{--target-fill:#ff91c4}
+ #layout .dot[style*="grid-row: 1"][style*="grid-column: 3"]{--target-fill:#78d8ff}
+ #layout .dot[style*="grid-row: 2"][style*="grid-column: 1"]{--target-fill:#ff9d59}
+ #layout .dot[style*="grid-row: 2"][style*="grid-column: 3"]{--target-fill:#bda2ff}
+ #layout .dot[style*="grid-row: 3"][style*="grid-column: 1"]{--target-fill:#ff878e}
+ #layout .dot[style*="grid-row: 3"][style*="grid-column: 2"]{--target-fill:#58e4df}
+ #layout .dot[style*="grid-row: 3"][style*="grid-column: 3"]{--target-fill:#ffe579}
+ #center{width:128px;height:128px;min-height:0;padding:0;touch-action:manipulation;--target-fill:#f1a1ee}
+ #layout button:is(.dot,#center){background:var(--target-fill);color:#242039;font-size:1.3rem;font-weight:700}
+ #gazeGuide{position:fixed;z-index:6;width:14px;height:14px;transform:translate(-50%,-50%);border:2px solid white;border-radius:50%;background:#c06b00;box-shadow:0 0 0 1px #293639;pointer-events:none}
+ #layout button.dot[data-n],#layout button.dot:disabled{background:var(--target-fill);color:#242039}
+ #cameraSlot{margin:12px auto} #cameraSlot #webgazerVideoContainer{position:relative!important;inset:auto!important;margin:auto} #layout #calNote{left:184px} #layout #grid{inset:clamp(130px,23vh,196px) 106px 106px;inset-block-start:clamp(130px,23svh,196px);grid-template:0 1fr 0 / 0 1fr 0} #task button + button{margin-inline-start:8px} #webgazerGazeDot{pointer-events:none}
+ #webgazerVideoContainer>*{visibility:hidden!important} #webgazerVideoContainer>#facePreview{visibility:visible!important;position:absolute;inset:0;pointer-events:none}
+ #facePreview canvas,#facePreview::after{position:absolute;top:3%;left:50%;transform:translateX(-50%);height:94%;width:auto;aspect-ratio:4/5;border-radius:50%}
+ #facePreview canvas{background:var(--bg)}
+ #facePreview::after{content:'';border:2px solid var(--edge)}
+ #studyViewport,#layout{position:fixed;inset:0 auto auto 0;width:100vw;height:100vh;height:100svh}
+ #studyViewport{visibility:hidden;pointer-events:none}
+ #imageStage{inset:0 auto auto 0;width:var(--study-width);height:var(--study-height)}
+ #layout #center{position:absolute;top:50%;left:50%}
+ #layout .dot{touch-action:manipulation}
+ body.study-locked{overflow:hidden;overscroll-behavior:none}
+ .compact-study #imageStage{box-shadow:0 0 0 100vmax #191919}
+ .compact-study #layout #calNote{inset:8px 10px auto 78px;font-size:.87rem;line-height:1.4}
+ .compact-study #layout #grid{inset:112px 30px 32px;inset-block-start:clamp(112px,18svh,152px)}
+ @media(max-height:360px){.compact-study #layout #grid{inset-block-start:80px}}
+ #task .final-copy{text-align:justify}
+ .compact-study #layout .dot,.compact-study #layout #center{width:clamp(44px,13vmin,60px);height:clamp(44px,13vmin,60px)}
+ .compact-study #center{position:absolute}
+ .compact-study > #webgazerVideoContainer{position:fixed!important;inset:8px auto auto 8px!important}
+ .compact-study #task button{margin-block:4px}
+ .distance-tip{border-inline-start:4px solid var(--accent);padding:8px 12px;background:var(--bg);border-radius:8px}
+ #calNote .distance-heading{display:block;font-weight:800}
+ .compact-study #calNote .distance-heading{font-size:.93em}
+</style>
+</head>
+<body>
+<main id="main"><section class="card">
+<h1>پژوهش توجه دیداری</h1>
+<div id="welcome">
+<p>هدف این آزمایش بررسی میزان توجه افراد است.</p>
+<p class="distance-tip"><strong>برای کالیبراسیون بهتر، صورت را به دوربین نزدیک کنید.</strong></p>
+<p>نتایج این آزمایش به‌صورت تصویری ذخیره نمی‌شوند و حریم خصوصی پاسخ‌دهندگان کاملاً رعایت شده است.</p>
+<label><input id="consent" type="checkbox"> با ثبت داده‌های نگاه موافقم.</label>
+<button id="start" type="button">فعال‌کردن وب‌کم و شروع</button>
+</div>
+<div id="task" hidden></div>
+<p id="note" role="status"></p>
+</section></main>
+<section id="layout" aria-label="کالیبراسیون" hidden><p id="calNote" role="status"></p><div id="grid"></div><button id="center" type="button" aria-label="نقطهٔ وسط" hidden></button><span id="gazeGuide" aria-hidden="true" hidden></span></section>
+<div id="studyViewport" aria-hidden="true"></div>
+<div id="imageStage" hidden></div>
+<script src="webgazer.js"></script>
+<script>
+'use strict';
+// آدرس کامل استقرار Apps Script (/exec) را اینجا بگذار. خالی = حالت آزمایشی بدون ارسال.
+const ENDPOINT = 'https://script.google.com/macros/s/AKfycbzqBLENh5kEj_c7pKW5AdwTRGvvtk6zjQ5I34pENSz4VgUc7FmJNFbStyBpFx6f6Hyf/exec';
+// نام و پسوند عکس واقعی باید دقیقاً با فایل داخل پوشهٔ site/images یکی باشد.
+const PHOTOS = [
+  {id:'photo-01', src:'images/photo-01.png'}
+];
+const DURATION = 5000;
+const CAL_CLICKS = 5, SCORE_SAMPLES = 50;
+const $ = id => document.getElementById(id);
+const compactScreen = matchMedia('(max-width:740px), (max-height:540px), (pointer:coarse)');
+const touchScreen = matchMedia('(pointer:coarse)');
+const syncLayout = () => document.body.classList.toggle('compact-study', compactScreen.matches);
+function viewportSize() {
+  const {width,height} = $('studyViewport').getBoundingClientRect();
+  return [Math.round(width), Math.round(height)];
+}
+syncLayout();
+const rows = [], photos = [];
+let tracker, phase = 'welcome', nonce, check = null, trial = null, stream = null;
+let timer = 0, raf = 0, quality = null;
+const valid = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
+const say = text => { $('note').textContent = text; };
+const stop = () => {
+  hideGazeGuide();
+  clearTimeout(timer); cancelAnimationFrame(raf);
+  const video = $('webgazerVideoFeed');
+  (stream || video?.srcObject)?.getTracks().forEach(track => track.stop());
+  stream = null;
+  if (tracker) { tracker.clearGazeListener(); tracker.removeMouseEventListeners(); tracker.pause(); }
+  $('webgazerVideoContainer')?.remove();
+  $('webgazerGazeDot')?.remove();
+};
+function panel(title, text = '') {
+  document.body.classList.remove('study-locked');
+  $('layout').hidden = $('imageStage').hidden = $('welcome').hidden = true;
+  $('main').hidden = false; $('task').hidden = false;
+  $('task').replaceChildren();
+  if (title) { const h = document.createElement('h2'); h.textContent = title; $('task').append(h); }
+  if (text) { const p = document.createElement('p'); p.textContent = text; $('task').append(p); }
+  say('');
+  return $('task');
+}
+function button(parent, label, fn) {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+  b.addEventListener('click', fn); parent.append(b); return b;
+}
+function abort(text) {
+  if (phase === 'aborted') return;
+  phase = 'aborted'; check = trial = null; rows.length = 0; stop();
+  button(panel('جلسه متوقف شد', text + ' چیزی ارسال نشده است.'), 'شروع دوباره', () => location.reload());
+}
+let facePreview, previousFace;
+// MediaPipe face-oval contour, in winding order.
+const FACE_OVAL = [10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
+function drawFacePreview() {
+  if (!facePreview || (phase !== 'camera' && phase !== 'calibration')) return;
+  const {canvas,ctx} = facePreview;
+  const source = tracker.getVideoElementCanvas();
+  if (!source?.width || !source.height) return;
+  const points = tracker.getTracker().getPositions();
+  if (!points || points === previousFace) return;
+  previousFace = points;
+  const outline = FACE_OVAL.map(i => points[i]);
+  if (!outline.every(p => p && Number.isFinite(p[0]) && Number.isFinite(p[1]))) return;
+  const xs = outline.map(p => p[0]), ys = outline.map(p => p[1]);
+  const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
+  const faceHeight = bottom - top, faceWidth = right - left;
+  if (faceHeight < 1 || faceWidth < 1) return;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  // The landmarks locate the crop, but never cut along the face contour.
+  // Use the same aspect ratio as the portrait canvas, with extra room above the forehead.
+  const ratio = canvas.width / canvas.height;
+  const cropHeight = Math.max(faceHeight * 1.65, faceWidth * 1.38 / ratio);
+  const cropWidth = cropHeight * ratio;
+  const cropX = (left + right - cropWidth) / 2;
+  const cropY = (top + bottom - cropHeight) / 2 - .11 * faceHeight;
+  ctx.save();
+  ctx.translate(canvas.width,0); ctx.scale(-1,1);
+  ctx.drawImage(source,cropX,cropY,cropWidth,cropHeight,0,0,canvas.width,canvas.height);
+  ctx.restore();
+}
+let gazeGuideTimer;
+function hideGazeGuide() {
+  clearTimeout(gazeGuideTimer);
+  $('gazeGuide').hidden = true;
+}
+function drawGazeGuide(p) {
+  if (phase !== 'calibration') return;
+  if (!valid(p) || p.x < 0 || p.x >= innerWidth || p.y < 0 || p.y >= innerHeight) {
+    hideGazeGuide();
+    return;
+  }
+  const guide = $('gazeGuide');
+  guide.style.left = p.x + 'px';
+  guide.style.top = p.y + 'px';
+  guide.hidden = false;
+  clearTimeout(gazeGuideTimer);
+  gazeGuideTimer = setTimeout(hideGazeGuide, 400);
+}
+function onGaze(p) {
+  drawFacePreview();
+  drawGazeGuide(p);
+  if (!valid(p)) return;
+  const now = performance.now();
+  if (check && check.errors.length < SCORE_SAMPLES) {
+    const b = $('center').getBoundingClientRect();
+    check.errors.push(Math.hypot(p.x - (b.left + b.width / 2), p.y - (b.top + b.height / 2)));
+  }
+  if (!trial || !trial.box || !Number.isFinite(trial.t0)) return;
+  const t = now - trial.t0;
+  if (t < 0 || t >= DURATION || t - trial.last < 33 || trial.samples.length >= 320) return;
+  const {left, top, width, height} = trial.box;
+  const x = (p.x - left) / width, y = (p.y - top) / height;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x) > 25 || Math.abs(y) > 25) return;
+  trial.samples.push([Math.floor(t), +x.toFixed(4), +y.toFixed(4), +(x >= 0 && x <= 1 && y >= 0 && y <= 1)]);
+  trial.last = t;
+}
+function sizePreview(maxWidth, maxHeight) {
+  const v = $('webgazerVideoFeed'), container = $('webgazerVideoContainer');
+  const ratio = (v.videoWidth && v.videoHeight) ? v.videoWidth / v.videoHeight : 4 / 3;
+  const width = Math.round(Math.min(maxWidth, maxHeight * ratio));
+  const height = Math.round(width / ratio);
+  tracker.setVideoViewerSize(width, height);
+  container.style.width = width + 'px'; container.style.height = height + 'px';
+}
+function cameraSetup() {
+  phase = 'camera';
+  const touchTip = touchScreen.matches ? ' دستگاه را روی تکیه‌گاه ثابت بگذارید و تا پایان آزمایش جهت آن را عوض نکنید.' : '';
+  const p = panel('تنظیم موقعیت صورت', 'روبه‌روی دوربین بنشینید و نور را طوری تنظیم کنید که صورتتان واضح دیده شود.' + touchTip);
+  const tip = document.createElement('p'), emphasis = document.createElement('strong');
+  tip.className = 'distance-tip';
+  emphasis.textContent = 'برای کالیبراسیون بهتر، صورت را به دوربین نزدیک کنید.';
+  tip.append(emphasis);
+  p.append(tip);
+  const slot = document.createElement('div'); slot.id = 'cameraSlot'; p.append(slot);
+  const container = $('webgazerVideoContainer');
+  slot.append(container);
+  const frame = document.createElement('div'), canvas = document.createElement('canvas');
+  frame.id = 'facePreview'; frame.setAttribute('aria-hidden','true'); frame.append(canvas);
+  container.append(frame);
+  canvas.width = 256; canvas.height = 320;
+  const ctx = canvas.getContext('2d');
+  if (ctx) facePreview = {canvas,ctx};
+  const fitCamera = () => sizePreview(Math.min(360, slot.clientWidth), 240);
+  fitCamera();
+  const observer = new ResizeObserver(() => { if (phase === 'camera') fitCamera(); });
+  observer.observe(slot);
+  button(p, 'شروع کالیبراسیون', () => {
+    if (phase !== 'camera') return;
+    syncLayout();
+    const size = viewportSize();
+    if (size[0] < 280 || size[1] < 240) return say('فضای نمایش کافی نیست. صفحه‌کلید را ببندید یا پنجره را بزرگ‌تر کنید.');
+    observer.disconnect();
+    document.body.append(container);
+    if (compactScreen.matches) window.scrollTo(0,0);
+    document.body.classList.add('study-locked');
+    sizePreview(compactScreen.matches ? 62 : 168, compactScreen.matches ? 54 : 126);
+    calibrate();
+  });
+}
+function calibrate() {
+  phase = 'calibration'; $('layout').hidden = false; $('main').hidden = true;
+  const grid = $('grid'); let done = 0;
+  const distance = document.createElement('strong');
+  distance.className = 'distance-heading';
+  distance.textContent = 'برای کالیبراسیون بهتر، صورت را به دوربین نزدیک کنید.';
+  const instruction = document.createTextNode('');
+  $('calNote').replaceChildren(distance, instruction);
+  const update = () => {
+    const count = done.toLocaleString('fa-IR');
+    instruction.textContent = compactScreen.matches
+      ? `به مرکز دایرهٔ رنگی نگاه کنید و ۵ بار روی آن ضربه بزنید. نقاط کامل: ${count} از ۹.`
+      : `به مرکز دایرهٔ رنگی نگاه کنید و ۵ بار روی آن کلیک کنید. نقاط کامل: ${count} از ۹.`;
+  };
+  const train = (dot, complete, onFirst) => {
+    let n = 0;
+    dot.textContent = CAL_CLICKS.toLocaleString('fa-IR');
+    dot.onclick = () => {
+      if (phase !== 'calibration' || n >= CAL_CLICKS) return;
+      const b = dot.getBoundingClientRect();
+      tracker.recordScreenPosition(b.left + b.width / 2,b.top + b.height / 2,'click');
+      dot.dataset.n = ++n; dot.textContent = n === CAL_CLICKS ? '✓' : (CAL_CLICKS-n).toLocaleString('fa-IR');
+      if (n === 1) onFirst?.();
+      if (n === CAL_CLICKS) { dot.disabled = true; done++; update(); complete(); }
+    };
+  };
+  // Start at the center, cover the edge midpoints, then finish in the corners.
+  const targets = [[1,2],[2,3],[3,2],[2,1],[3,1],[1,1],[1,3],[3,3]];
+  let centerErrors = [];
+  function showNext() {
+    if (done === 0) {
+      grid.hidden = true;
+      const center = $('center');
+      train(center, () => {
+        centerErrors = check.errors; check = null;
+        center.hidden = true;
+        grid.hidden = false;
+        showNext();
+      }, () => { check = {errors:[]}; });
+      center.hidden = false;
+      return;
+    }
+    const [r,c] = targets[done - 1];
+    const dot = document.createElement('button'); dot.type = 'button';
+    dot.className = 'dot'; dot.style.gridRow = r; dot.style.gridColumn = c;
+    dot.setAttribute('aria-label', 'نقطهٔ کالیبراسیون ' + (done + 1).toLocaleString('fa-IR'));
+    train(dot, () => {
+      if (done === 9) {
+        timer = setTimeout(() => {
+          if (phase === 'calibration') finishCalibration(centerErrors);
+        }, 650);
+      } else {
+        dot.remove(); showNext();
+      }
+    });
+    grid.append(dot);
+  }
+  update();
+  showNext();
+}
+function finishCalibration(errors) {
+  hideGazeGuide();
+  tracker.showVideoPreview(false);
+  $('webgazerVideoContainer').hidden = true;
+  if (errors.length < 10) return abort('نمونهٔ نگاه کافی ثبت نشد. نور روی صورت را بهبود دهید و هنگام کلیک به مرکز هدف نگاه کنید.');
+  quality = {n:errors.length, mean_px:Math.round(errors.reduce((a,b)=>a+b,0)/errors.length)};
+  showQuality(errors);
+}
+function showQuality(errors) {
+  phase = 'quality';
+  // WebGazer demo metric: linearly penalize each sample up to half the viewport height.
+  const halfHeight = Math.max(1, viewportSize()[1] / 2);
+  const score = Math.round(100 * errors.reduce((sum, e) => sum + Math.max(0, 1 - e / halfHeight), 0) / errors.length);
+  const p = panel('نتیجهٔ کالیبراسیون: ' + score.toLocaleString('fa-IR') + '٪', 'امتیاز کالیبراسیون بالاتر از ۷۰٪ مناسب است. در غیر این صورت، کالیبراسیون را دوباره انجام دهید.');
+  button(p, 'نمایش عکس', () => expose(0));
+  button(p, 'کالیبراسیون دوباره', () => location.reload());
+}
+function next(index) {
+  phase = 'ready';
+  button(panel(''), 'نمایش عکس', () => expose(index));
+}
+function expose(index) {
+  if (phase !== 'ready' && phase !== 'quality') return;
+  phase = 'image';
+  if (compactScreen.matches) window.scrollTo(0,0);
+  document.body.classList.add('study-locked');
+  $('main').hidden = true;
+  const img = photos[index];
+  // Keep the stimulus geometry fixed for the duration of this trial.
+  const viewport = viewportSize();
+  document.body.style.setProperty('--study-width', `${viewport[0]}px`);
+  document.body.style.setProperty('--study-height', `${viewport[1]}px`);
+  const scale = Math.min(viewport[0] / img.naturalWidth, viewport[1] / img.naturalHeight);
+  img.id = 'photo'; img.style.width = (img.naturalWidth * scale) + 'px';
+  img.style.height = (img.naturalHeight * scale) + 'px';
+  $('imageStage').replaceChildren(img);
+  // عکس پیشاپیش decode شده است. آغاز زمان با فریمی هم‌زمان می‌شود که عکس در آن نمایش داده می‌شود.
+  raf = requestAnimationFrame(t => {
+    $('imageStage').hidden = false;
+    const b = img.getBoundingClientRect();
+    if (!b.width || !b.height) return abort('نمایش تصویر ممکن نشد.');
+    trial = {t0:t, box:b, last:-Infinity, samples:[]};
+    const finish = () => {
+      if (!trial) return;
+      const remaining = DURATION - (performance.now()-t);
+      if (remaining > 0) { timer = setTimeout(finish, remaining); return; }
+      const {box,samples} = trial; trial = null;
+      // A fixed placeholder keeps compatibility with existing Sheets deployments.
+      rows.push({photo_id:PHOTOS[index].id, answer:'—', viewport, box:[box.left,box.top,box.width,box.height].map(v=>+v.toFixed(2)), samples});
+      if (index + 1 < PHOTOS.length) next(index+1); else done();
+    };
+    timer = setTimeout(finish, Math.max(0,DURATION-(performance.now()-t)));
+  });
+}
+function done() {
+  phase = 'done'; stop();
+  const p = panel('از وقتی که برای این پژوهش گذاشتید، سپاسگزاریم', ENDPOINT ? 'در این پژوهش بررسی می‌شود که نگاه شرکت‌کنندگان هنگام مشاهدهٔ عکس‌ها به کدام بخش‌های هر عکس معطوف شده است. داده‌های ثبت‌شده فقط برای همین پژوهش استفاده می‌شوند.' : 'این نسخه آزمایشی است و داده‌ای برای پژوهشگر ارسال نمی‌شود.');
+  p.querySelector('p').classList.add('final-copy');
+  const data = {version:1, session_id:nonce, center_check:quality, trials:rows};
+  if (!ENDPOINT) {
+    button(p, 'دانلود JSON آزمایشی', () => {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+      const link = document.createElement('a'); link.href = url; link.download = 'gaze-test.json'; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    return;
+  }
+  const form = document.createElement('form'); form.action = ENDPOINT; form.method='post'; form.target='_self';
+  const input = document.createElement('input'); input.type='hidden'; input.name='payload'; input.value=JSON.stringify(data); form.append(input);
+  const send = document.createElement('button'); send.type='submit'; send.textContent='ارسال نهایی'; form.append(send); p.append(form);
+  form.addEventListener('submit', () => say('در حال ارسال… نتیجه در همین صفحه نمایش داده می‌شود.'));
+}
+$('start').addEventListener('click', async () => {
+  if (!$('consent').checked) return say('برای شروع، ابتدا رضایت خود را اعلام کنید.');
+  if (ENDPOINT && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(ENDPOINT)) return say('آدرس استقرار گوگل در تنظیمات درست نیست.');
+  if (!isSecureContext || !navigator.mediaDevices?.getUserMedia) return say('صفحه را مستقیماً در مرورگر و با نشانی HTTPS باز کنید. اگر دوربین در دسترس نیست، با مرورگر دیگری امتحان کنید.');
+  syncLayout();
+  const [width,height] = viewportSize();
+  if (width < 280 || height < 240) return say('فضای نمایش کافی نیست. صفحه‌کلید را ببندید یا پنجره را بزرگ‌تر کنید.');
+  if (!window.webgazer) return say('فایل webgazer.js کنار index.html پیدا نشد.');
+  if (!PHOTOS.length || PHOTOS.length > 20 || PHOTOS.some(p=>!p || typeof p.id !== 'string' || !/^[-\w]{1,60}$/.test(p.id) || typeof p.src !== 'string' || !p.src.trim()) || new Set(PHOTOS.map(p=>p.id)).size!==PHOTOS.length) return say('تنظیمات عکس‌ها درست نیست.');
+  $('start').disabled = true; phase = 'startup';
+  try {
+    say('در حال آماده‌سازی عکس‌ها و دوربین…');
+    photos.push(...await Promise.all(PHOTOS.map(async item => {
+      const im = new Image(); im.alt = ''; im.src = item.src;
+      try { await im.decode(); }
+      catch { throw new Error('photo', {cause:item.src}); }
+      return im;
+    })));
+    nonce = crypto.randomUUID();
+    tracker = window.webgazer;
+    tracker.params.faceMeshSolutionPath = 'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619';
+    tracker.params.videoViewerWidth = 320; tracker.params.videoViewerHeight = 240;
+    tracker.saveDataAcrossSessions(false).showPredictionPoints(false)
+      .showFaceOverlay(false).showFaceFeedbackBox(false).setGazeListener(onGaze);
+    // این نسخهٔ WebGazer گرفتن stream را خودش انجام می‌دهد.
+    const init = tracker.begin();
+    const deadline = new Promise((_,reject) => timer = setTimeout(() => reject(new Error('timeout')), 45000));
+    try { await Promise.race([init, deadline]); }
+    finally { clearTimeout(timer); }
+    stream = $('webgazerVideoFeed')?.srcObject;
+    if (phase === 'aborted') { stop(); return; }
+    if (!tracker.isReady() || !stream) throw new Error('camera');
+    tracker.removeMouseEventListeners();
+    cameraSetup();
+  } catch (e) {
+    console.error(e);
+    if (e.message === 'photo') {
+      phase = 'welcome'; $('start').disabled = false;
+      return say(`این عکس باز نشد: ${e.cause} — پوشه، نام و پسوند فایل را بررسی کنید.`);
+    }
+    abort('دوربین آماده نشد. اتصال اینترنت و مجوز دسترسی به دوربین را بررسی کنید.');
+    // اگر کاربر بعد از پایان مهلت به دوربین اجازه داد، جریان دیررس را هم ببند.
+    if (e.message === 'timeout') {
+      const observer = new MutationObserver(() => {
+        const v = $('webgazerVideoFeed');
+        if (v?.srcObject) { v.srcObject.getTracks().forEach(t=>t.stop()); observer.disconnect(); }
+      });
+      observer.observe(document.body,{childList:true,subtree:true});
+    }
+  }
+});
+const active = () => ['calibration','quality','ready','image'].includes(phase);
+addEventListener('resize', () => {
+  if (phase === 'image') return;
+  const wasCompact = document.body.classList.contains('compact-study');
+  syncLayout();
+  if (phase === 'calibration' && wasCompact !== compactScreen.matches) {
+    sizePreview(compactScreen.matches ? 62 : 168, compactScreen.matches ? 54 : 126);
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && (phase === 'camera' || active())) abort('در حین آزمایش از این زبانه خارج شدی.');
+});
+addEventListener('pagehide', () => { if (phase !== 'welcome' && phase !== 'done') stop(); });
+</script>
+</body>
+</html>
